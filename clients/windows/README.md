@@ -27,6 +27,23 @@ is done, when you stopped it with Esc twice, or when there was no `--text`
 first or the run failed (no brain, for one), with the reason on stderr; 2 for bad arguments, including a blank
 `--text`. The Linux client (`freefall-linux`) shares this runner.
 
+## Offline smoke test
+
+From the repository root in PowerShell, with Rust installed and Freefall
+installed in `.venv`, run
+
+```powershell
+$env:FREEFALL_PYTHON = (Resolve-Path .venv\Scripts\python.exe).Path
+cargo test --locked --manifest-path clients/Cargo.toml -p freefall-windows --test brain_platform
+```
+
+This starts the Python brain on loopback with a scripted model. The tests
+check Windows shortcuts and launch the Windows executable in dry-run mode
+with a simulated desktop. They need no API key. Without `FREEFALL_PYTHON`,
+the tests skip the Python integration.
+
+## Build troubleshooting
+
 If every build script fails on Windows with `LNK1104: cannot open file
 ...build_script_build-*.exe`, the checkout path is too long: files under
 `clients\target` add about 130 characters, and the linker cannot open paths

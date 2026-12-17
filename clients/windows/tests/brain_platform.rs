@@ -25,13 +25,13 @@ impl Drop for Brain {
     }
 }
 
-fn brain() -> Option<(Brain, String)> {
+fn brain(directory: &str) -> Option<(Brain, String)> {
     let Ok(python) = std::env::var("FREEFALL_PYTHON") else {
         eprintln!("skipped: set FREEFALL_PYTHON to a Python with the brain installed");
         return None;
     };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
-    let data = root.join(".scratch").join("fake-brain-platform");
+    let data = root.join(".scratch").join(directory);
     std::fs::create_dir_all(&data).unwrap();
     let mut child = Command::new(python)
         .arg(root.join("clients").join("scripts").join("fake_brain.py"))
@@ -60,8 +60,25 @@ fn brain() -> Option<(Brain, String)> {
 }
 
 #[test]
+fn windows_binary_completes_a_fake_dry_run() {
+    let Some((_b, url)) = brain("fake-brain-windows-cli") else {
+        return;
+    };
+    let output = Command::new(env!("CARGO_BIN_EXE_freefall-windows"))
+        .args(["--fake", "--brain", &url, "--mode", "dry-run", "--seconds", "20"])
+        .args(["--text", "show me a dry run"])
+        .output()
+        .expect("launch the Windows client");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout.contains("dry run"), "{output:?}");
+}
+
+#[test]
 fn the_brain_plans_ctrl_for_the_windows_client() {
-    let Some((_b, url)) = brain() else { return };
+    let Some((_b, url)) = brain("fake-brain-platform") else {
+        return;
+    };
     let (backends, h) = fakes::backends(None);
     let cfg = ClientConfig::new(freefall_windows::CLIENT_NAME);
     assert_eq!(cfg.platform.as_deref(), Some("windows"));
